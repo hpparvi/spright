@@ -125,7 +125,9 @@ class RelationMap:
             The inverse cumulative distribution function (ICDF) for the yx relation.
         """
         self._pmapc = data.copy()           # Component-wise data as a 3D ndarray
-        self._pmapf = self._pmapc.sum(0)    # Flattened data as a 2D ndarray
+        # Flattened data as a 2D ndarray. The relation files written by the early Spright
+        # versions (such as the shipped 'stpm') store only the flattened map.
+        self._pmapf = self._pmapc.sum(0) if self._pmapc.ndim == 3 else self._pmapc
         self.x = x.copy()
         self.y = y.copy()
         self.probs = probs.copy()
@@ -343,16 +345,18 @@ class RelationMap:
 
 
 class RDRelationMap(RelationMap):
-    """
-    A subclass of RelationMap representing a relation map between radius and density.
+    """Numerical relation map between the planet radius and density.
 
-    Methods
-    -------
-    __init__(data=None, radii=None, densities=None, pres=100)
-        Initializes an RDRelationMap instance with the specified parameters.
-
-    load(filename)
-        Class method to load an RDRelationMap instance from a file.
+    Parameters
+    ----------
+    data : ndarray, optional
+        Probability maps of the three model components with a shape ``(3, n_radii, n_densities)``.
+    radii : ndarray, optional
+        Radius grid in Earth radii.
+    densities : ndarray, optional
+        Density grid in g/cm^3.
+    pres : int, optional
+        Number of points in the probability axis of the inverse CDFs.
     """
 
     def __init__(self, data: Optional[ndarray] = None, radii: Optional[ndarray] = None, densities: Optional[ndarray] = None, pres: int = 100):
@@ -360,6 +364,17 @@ class RDRelationMap(RelationMap):
 
     @classmethod
     def load(cls, filename: Union[Path, str]):
+        """Loads the radius-density relation map from a relation file.
+
+        Parameters
+        ----------
+        filename : Path or str
+            Relation file saved with `RMEstimator.save`.
+
+        Returns
+        -------
+        RDRelationMap
+        """
         with pf.open(filename) as f:
             rdr = f[0].data
             rdc = f['rd_cdf'].data
@@ -376,16 +391,18 @@ class RDRelationMap(RelationMap):
         return r
 
 class RMRelationMap(RelationMap):
-    """
-    A subclass of RelationMap representing a relation map between radius and mass.
+    """Numerical relation map between the planet radius and mass.
 
-    Methods
-    -------
-    __init__(data=None, radii=None, masses=None, pres=100)
-        Initializes an RMRelationMap instance with the specified parameters.
-
-    load(filename)
-        Class method to load an RMRelationMap instance from a file.
+    Parameters
+    ----------
+    data : ndarray, optional
+        Probability maps of the three model components with a shape ``(3, n_radii, n_masses)``.
+    radii : ndarray, optional
+        Radius grid in Earth radii.
+    masses : ndarray, optional
+        Mass grid in Earth masses.
+    pres : int, optional
+        Number of points in the probability axis of the inverse CDFs.
     """
 
     def __init__(self, data: Optional[ndarray] = None, radii: Optional[ndarray] = None, masses: Optional[ndarray] = None, pres: int = 100):
@@ -393,6 +410,17 @@ class RMRelationMap(RelationMap):
 
     @classmethod
     def load(cls, filename: Union[Path, str]):
+        """Loads the radius-mass relation map from a relation file.
+
+        Parameters
+        ----------
+        filename : Path or str
+            Relation file saved with `RMEstimator.save`.
+
+        Returns
+        -------
+        RMRelationMap
+        """
         with pf.open(filename) as f:
             rmr = f['rmr'].data
             rmc = f['rm_cdf'].data

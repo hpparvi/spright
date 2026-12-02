@@ -83,3 +83,16 @@ def test_rmrelation_sample_valid_quantity():
     distribution = rmrelation.sample(quantity="density", radius=(1.0, 0.1), nsamples=1000)
     assert isinstance(distribution, Distribution)
     assert distribution.quantity == "density"
+
+
+def test_rmrelation_sample_rv_without_eccentricity():
+    """
+    Test that the RV semi-amplitude can be sampled without giving the eccentricity.
+    """
+    rmrelation = RMRelation()
+    for q in ('k', 'rv'):
+        d = rmrelation.sample(q, radius=(1.8, 0.1), period=2.2, mstar=0.5, nsamples=500)
+        assert d.quantity == 'k'
+        assert d.size > 0
+    d = rmrelation.predict_rv_semi_amplitude((1.8, 0.1), 2.2, 0.5, eccentricity=None, nsamples=500)
+    assert d.size > 0

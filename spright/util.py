@@ -20,6 +20,27 @@ from uncertainties.core import Variable as UVar
 
 
 def sample_distribution(d, nsamples: int) -> ndarray:
+    """Draws samples from a quantity given in any of the forms accepted by Spright.
+
+    Parameters
+    ----------
+    d
+        Quantity to sample. Can be a frozen scipy.stats distribution (or any object with an ``rvs`` method),
+        an uncertainties ufloat, a (mean, sigma) pair, or a scalar.
+    nsamples
+        Number of samples to draw.
+
+    Returns
+    -------
+    ndarray
+        Samples with a shape ``(nsamples,)``. A ufloat and a (mean, sigma) pair are sampled from a normal
+        distribution, and a scalar is repeated as it is.
+
+    Raises
+    ------
+    ValueError
+        If the quantity cannot be interpreted as a distribution.
+    """
     if hasattr(d, 'rvs'):
         return d.rvs(size=nsamples)
     elif isinstance(d, UVar):

@@ -26,6 +26,7 @@ from uncertainties import ufloat
 
 from matplotlib.pyplot import subplots, setp, show
 from matplotlib import cm
+from matplotlib.colors import PowerNorm
 
 from spright import RMRelation
 from spright.model import plot_model_means
@@ -33,14 +34,40 @@ from spright.model import plot_model_means
 PAGEWIDTH = 7.09  # A typical journal full page width
 COLWIDTH = 3.46   # A typical journal column width
 
-def plot_map(rmr: RMRelation, r: float, re: float, ax):
-    rmr.rdmap.plot_map(ax, cm=cm.Blues)
-    plot_model_means(rmr.posterior_samples, rmr.rdm, ax)
-    #ax.errorbar(rmr.catalog.radius, rmr.catalog.density, xerr=rmr.catalog.radius_e, yerr=rmr.catalog.density_e,
-    #            fmt='.', c='0.5')
-    ax.axvspan(r-re, r+re, fill=False, lw=1, ec='k', ls='--', alpha=0.8)
-    ax.axvline(r, c='k')
-    setp(ax, xlim=(0.5, 4), ylim=(0, 10))
+def plot_map(rmr: RMRelation, quantity: str, v: float, ve: float, ax):
+    """Plot the probability map a prediction is drawn from.
+
+    Plots the radius-mass map for a radius prediction and the radius-density map for the
+    other predictions, together with the mean relations of the three model components and
+    the value the prediction is made for.
+
+    Parameters
+    ----------
+    rmr : RMRelation
+        Relation used for the prediction.
+    quantity : {'radius', 'mass', 'density', 'rv'}
+        Predicted quantity.
+    v : float
+        Planet mass [M_Earth] for a radius prediction and planet radius [R_Earth] otherwise.
+    ve : float
+        Uncertainty of the value.
+    ax : matplotlib.axes.Axes
+        Axes to plot into.
+    """
+    if quantity == 'radius':
+        # The mass distribution is very narrow for the smallest planets, which would dominate
+        # a linear colour scale.
+        rmr.rmmap.plot_map(ax, cm=cm.Blues, norm=PowerNorm(0.4))
+        plot_model_means(rmr.posterior_samples.values, rmr.rdm, 'mass', ax=ax)
+        ax.axhspan(v-ve, v+ve, fill=False, lw=1, ec='k', ls='--', alpha=0.8)
+        ax.axhline(v, c='k')
+        setp(ax, xlim=(0.5, 4), ylim=(0, 25))
+    else:
+        rmr.rdmap.plot_map(ax, cm=cm.Blues)
+        plot_model_means(rmr.posterior_samples.values, rmr.rdm, 'density', ax=ax)
+        ax.axvspan(v-ve, v+ve, fill=False, lw=1, ec='k', ls='--', alpha=0.8)
+        ax.axvline(v, c='k')
+        setp(ax, xlim=(0.5, 4), ylim=(0, 10))
 
 def plot_terminal(distribution):
     tpl.plot_size(min(80, tpl.terminal_width()), min(20, tpl.terminal_height()))
@@ -71,8 +98,8 @@ def __main__():
     ap.add_argument('--predict', type=str,  choices=['radius', 'mass', 'density', 'rv'], default='mass', dest='quantity', help='Quantity to predict (default: %(default)s).')
     ap.add_argument('--radius', '-r', nargs='+', dest='radius', help='Radius of the planet [R_Earth].')
     ap.add_argument('--mass', '-m', nargs='+', dest='mass', help='Mass of the planet [M_Earth] either as a single float or two floats where the second one stands for the measurement uncertainty.')
-    ap.add_argument('--mstar', '-s', nargs='+', default=1.0, dest='mstar', help='Host star mass [M_Sun] either as a single float or two floats where the second one stands for the measurement uncertainty (default: %(default)s)..')
-    ap.add_argument('--period', '-p', nargs='+', default=10.0, dest='period', help="Planet's orbital period [d] (default: %(default)s).")
+    ap.add_argument('--mstar', '-s', nargs='+', dest='mstar', help='Host star mass [M_Sun] either as a single float or two floats where the second one stands for the measurement uncertainty. Required when predicting the RV semi-amplitude.')
+    ap.add_argument('--period', '-p', nargs='+', dest='period', help="Planet's orbital period [d]. Required when predicting the RV semi-amplitude.")
     ap.add_argument('--eccentricity', '-e', nargs='+', default=0.0, dest='ecc', help="Planet's orbital eccentricity (default: %(default)s).")
     ap.add_argument('--n-samples', '-n', type=int, default=20_000, dest='ns', help='Number of samples to draw (default: %(default)s).')
     ap.add_argument('--model', default='stpm', help='Spright model to use. Can be either one of the included models or a path to a custom one (default: %(default)s).')
@@ -81,12 +108,17 @@ def __main__():
     ap.add_argument('--dont-plot-terminal', action='store_false', default=True, dest='plot_terminal', help="Don't plot the predicted distribution in the terminal.")
 
     args = ap.parse_args()
-    rmr = RMRelation(args.model)
 
-    if args.quantity in ('mass', 'density'):
-        if args.radius is None:
-            print("Error: spright requires planet radius when predicting planet mass or density")
-            exit()
+    if args.quantity == 'radius':
+        if args.mass is None:
+            ap.error("the planet mass (--mass) is required when predicting the planet radius")
+    elif args.radius is None:
+        ap.error(f"the planet radius (--radius) is required when predicting the {args.quantity}")
+    if args.quantity == 'rv' and (args.period is None or args.mstar is None):
+        ap.error("the orbital period (--period) and the host star mass (--mstar) are required when predicting "
+                 "the RV semi-amplitude")
+
+    rmr = RMRelation(args.model)
 
     radius = arg_to_ufloat(args.radius)
     mass = arg_to_ufloat(args.mass)
@@ -104,14 +136,19 @@ def __main__():
     if args.plot_map:
         with sb.plotting_context('paper', font_scale=0.9):
             fig, ax = subplots(figsize=(PAGEWIDTH, 0.5*PAGEWIDTH))
-            plot_map(rmr, radius.n, radius.s, ax=ax)
+            given = mass if args.quantity == 'radius' else radius
+            plot_map(rmr, args.quantity, given.n, given.s, ax=ax)
             fig.tight_layout()
 
     if args.plot_distribution:
         with sb.plotting_context('paper', font_scale=0.9):
             fig, ax = subplots(figsize=(COLWIDTH, 0.75*COLWIDTH))
             distribution.plot(ax=ax)
-            ax.text(0.98, 0.98, rf'R$_\mathrm{{p}}$ = {radius.n} ± {radius.s} R$_\oplus$', ha='right', va='top', transform=ax.transAxes)
+            if args.quantity == 'radius':
+                label = rf'M$_\mathrm{{p}}$ = {mass.n} ± {mass.s} M$_\oplus$'
+            else:
+                label = rf'R$_\mathrm{{p}}$ = {radius.n} ± {radius.s} R$_\oplus$'
+            ax.text(0.98, 0.98, label, ha='right', va='top', transform=ax.transAxes)
             fig.tight_layout()
 
     if args.plot_distribution or args.plot_map:

@@ -48,7 +48,11 @@ def read_water_ag21():
 
 
 class RadiusDensityModel:
-    """A utility class to use the Radius-density models for rocky planets and water worlds by Li Zeng (PNAS, 2019).
+    """Theoretical radius-density models for rocky planets and water worlds.
+
+    Reads the tabulated models and evaluates the mean bulk density of a rocky planet or a water world as a
+    function of its radius and composition using bilinear interpolation. The rocky-planet models are by
+    Zeng et al. (2019), and the water-world models by either Zeng et al. (2019) or Aguichine et al. (2021).
 
     Attributes
     ----------
@@ -62,9 +66,9 @@ class RadiusDensityModel:
         """
         Parameters
         ----------
-        rocky
+        rocky : {'z19'}
             The theoretical radius-density model to use for rocky planets.
-        water
+        water : {'z19', 'a21'}
             The theoretical radius-density model to use for water-rich planets.
         """
 
@@ -81,6 +85,20 @@ class RadiusDensityModel:
         self.dwater, self._wr0, self._wdr, self._wx0, self._wdx = water_models[water]()
 
     def evaluate_rocky(self, c, r):
+        """Evaluates the mean bulk density of a rocky planet.
+
+        Parameters
+        ----------
+        c : float or ndarray
+            Iron mass fraction from zero (pure rock) to one (pure iron).
+        r : ndarray
+            Planet radii in Earth radii.
+
+        Returns
+        -------
+        ndarray
+            Bulk densities in g/cm^3. NaN for the radii outside the model table.
+        """
         if isinstance(r, ndarray) and isinstance(c, ndarray):
             return bilerp_vrvc(r, c, self._rr0, self._rdr, self._rx0, self._rdx, self.drocky)
         elif isinstance(r, ndarray):
@@ -89,6 +107,20 @@ class RadiusDensityModel:
             raise NotImplementedError
 
     def evaluate_water(self, c, r):
+        """Evaluates the mean bulk density of a water world.
+
+        Parameters
+        ----------
+        c : float or ndarray
+            Water mass fraction.
+        r : ndarray
+            Planet radii in Earth radii.
+
+        Returns
+        -------
+        ndarray
+            Bulk densities in g/cm^3. NaN for the radii outside the model table.
+        """
         if isinstance(r, ndarray) and isinstance(c, ndarray):
             return bilerp_vrvc(r, c, self._wr0, self._wdr, self._wx0, self._wdx, self.dwater)
         elif isinstance(r, ndarray):

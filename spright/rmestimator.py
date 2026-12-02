@@ -367,7 +367,7 @@ class RMEstimator:
         """Saves the relation maps, posterior samples, and the planet catalogue into a FITS file.
 
         The catalogue contains one row per measurement, so a planet with several measurements is listed several
-        times.
+        times. The catalogue masses are NaN if the estimator was initialised with densities.
 
         Parameters
         ----------
@@ -435,9 +435,14 @@ class RMEstimator:
         rdh.header['CREATED'] = Time.now().to_value('fits', 'date')
 
         # Catalog
+        # The masses are not known if the estimator was initialised with densities.
+        if self.mass_means is None:
+            mass_means = mass_uncertainties = full(self.nmeasurements, nan)
+        else:
+            mass_means, mass_uncertainties = self.mass_means, self.mass_uncertainties
         tbs = Table(data=[self.planet_names.astype(str),
                           self.radius_means.astype('d'), self.radius_uncertainties.astype('d'),
-                          self.mass_means.astype('d'), self.mass_uncertainties.astype('d'),
+                          asarray(mass_means, 'd'), asarray(mass_uncertainties, 'd'),
                           self.density_means.astype('d'), self.density_uncertainties.astype('d')],
                     names=['name', 'radius', 'radius_e', 'mass', 'mass_e', 'density', 'density_e'],
                     units=[None, 'R_Earth', 'R_Earth', 'M_Earth', 'M_Earth', 'g cm^-3', 'g cm^-3'])

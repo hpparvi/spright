@@ -60,8 +60,38 @@ def unpack_value(v: prq) -> tuple:
 
 
 class RMRelation:
-    """Numerical radius-mass relation for small short-period planets around M dwarfs.
+    """Numerical radius-density-mass relation for small planets.
 
+    Reads a relation estimated with `RMEstimator` and predicts the mass, bulk density, radius, or RV
+    semi-amplitude of a planet as a `Distribution` of samples drawn from the relation maps.
+
+    Parameters
+    ----------
+    fname : str or Path, optional
+        Either the name of a relation shipped with the package (one of the keys of `models`) or the path to
+        a relation file saved with `RMEstimator.save`. Defaults to the ``'stpm'`` relation.
+
+    Attributes
+    ----------
+    models : dict
+        Names of the relations shipped with the package mapped to their file names.
+    rdmap : RDRelationMap
+        Numerical radius-density relation map.
+    rmmap : RMRelationMap
+        Numerical radius-mass relation map.
+    posterior_samples : DataFrame
+        Model parameter posterior samples the relation maps were averaged over.
+    catalog : DataFrame
+        Planet catalogue the relation was estimated from, with one row per measurement.
+    rdsamples : DataFrame
+        Radius, mass, and density samples used in the estimation.
+    rdm : RadiusDensityModel
+        Theoretical radius-density models for rocky planets and water worlds.
+
+    Raises
+    ------
+    KeyError
+        If ``fname`` is neither an existing file nor the name of a shipped relation.
     """
 
     models = {'stpm': 'stpm.fits',
@@ -77,13 +107,6 @@ class RMRelation:
               'exoeu_fgk_a21': 'exoeu_fgk_a21.fits'}
 
     def __init__(self, fname: Optional[Union[str, Path]] = None):
-        """
-        Parameters
-        ----------
-        fname
-            RMRelation file.
-        """
-
         self.rdm = RadiusDensityModel()
 
         if fname is None or not Path(fname).exists():
@@ -99,14 +122,14 @@ class RMRelation:
                 self.rdsamples = Table.read(fname, 12).to_pandas()
 
     def sample(self, quantity: str, radius: oprq = None, mass: oprq = None,
-               mstar: oprq = None, period: oprq = None, eccentricity: oprq = None,
+               mstar: oprq = None, period: oprq = None, eccentricity: oprq = 0.0,
                nsamples: int = 5000) -> Distribution:
-        """
+        """Predicts the chosen quantity by calling the matching ``predict_*`` method.
 
         Parameters
         ----------
-        quantity: {'radius', 'density', 'mass', 'k'}
-            Returned quantity.
+        quantity: {'radius', 'density', 'mass', 'k', 'rv'}
+            Returned quantity, where ``'k'`` and ``'rv'`` both stand for the RV semi-amplitude.
         radius
             Planet radius in Earth radii.
         mass
@@ -116,7 +139,7 @@ class RMRelation:
         period
             Orbital period of the planet in days.
         eccentricity
-            Planet's orbital eccentricity.
+            Planet's orbital eccentricity. Zero if None.
         nsamples
             Number of samples to return.
 
@@ -195,7 +218,7 @@ class RMRelation:
         mstar
             Mass of the host star in Solar masses.
         eccentricity
-            Planet's orbital eccentricity.
+            Planet's orbital eccentricity. Zero if None.
         nsamples
             Number of samples to return.
 
@@ -213,7 +236,7 @@ class RMRelation:
         v = 4 / 3 * pi * (rs * u.R_earth).to(u.cm) ** 3
         mpl = (v * s * (u.g / u.cm ** 3)).to(u.kg)
 
-        ecc = sample_distribution(eccentricity, nsamples)
+        ecc = sample_distribution(0.0 if eccentricity is None else eccentricity, nsamples)
         mst = (sample_distribution(mstar, nsamples) * u.M_sun).to(u.kg)
         prd = (sample_distribution(period, nsamples) * u.d).to(u.s)
         k = ((2 * pi * G / prd) ** (1 / 3) * mpl / mst ** (2 / 3) * (1 / sqrt(1 - ecc ** 2))).value
@@ -239,6 +262,27 @@ class RMRelation:
         return Distribution(s, 'radius', (float(median(s)), None), False)
 
     def predict_class(self, radius, mass=None, max_samples: int = 5000):
+        """Predicts the probabilities of the planet being a rocky planet, a water world, or a sub-Neptune.
+
+        Evaluates the mixture weights of the three model components for the model parameter posterior
+        samples stored in the relation, each with its own radius sample.
+
+        Parameters
+        ----------
+        radius
+            Planet radius in Earth radii. Can be either a float, a tuple of two floats (mean, sigma), an
+            uncertainties ufloat, or a frozen scipy.stats distribution.
+        mass
+            Not used.
+        max_samples
+            Maximum number of posterior samples to evaluate the weights for.
+
+        Returns
+        -------
+        DataFrame
+            Mixture weights with the columns ``rocky``, ``water``, and ``puffy`` and one row per posterior
+            sample. The weights of each row sum to one, and the column means are the class probabilities.
+        """
         pvs = self.posterior_samples.values[:max_samples]
         ns = pvs.shape[0]
         rs = sample_distribution(radius, ns)
@@ -251,6 +295,23 @@ class RMRelation:
         return DataFrame(weights, columns=['rocky', 'water', 'puffy'])
 
     def plot_class(self, radius: None, weights: DataFrame = None, figsize=None):
+        """Plots the planet class probabilities as a ternary diagram.
+
+        Parameters
+        ----------
+        radius
+            Planet radius in Earth radii. Can be either a float, a tuple of two floats (mean, sigma), an
+            uncertainties ufloat, or a frozen scipy.stats distribution. Not used if the weights are given.
+        weights
+            Mixture weights calculated with `predict_class`. Calculated from the radius if None.
+        figsize
+            Figure size.
+
+        Returns
+        -------
+        TernaryAxes
+            mpltern ternary axes containing the plot.
+        """
         if weights is None:
             weights = self.predict_class(radius)
         fig = figure(figsize=figsize)
