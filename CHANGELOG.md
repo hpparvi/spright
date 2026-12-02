@@ -14,6 +14,11 @@ Spright uses calendar versioning (`YY.0M.0D`) since v22.12.10. The two versions 
 - Unit tests for `RMEstimator` sample creation.
 - "How Spright works" documentation page describing how the relation is modelled, estimated,
   and used, with figures created at build time.
+- Full documentation: installation and quickstart pages, a user guide (predictions, predicted
+  distributions, shipped relations, command line script, estimation, catalogues, and the relation
+  file format), and an API reference.
+- Docstrings for `RMRelation`, `RMRelation.predict_class`, `RMRelation.plot_class`,
+  `RadiusDensityModel`, `RDRelationMap`, `RMRelationMap`, and `sample_distribution`.
 - Docstrings for `rmestimator.py` and `analytical_model.py`.
 - GPLv3 license headers to all source and test files.
 - `docs` optional dependency group (`pip install spright[docs]`).
@@ -23,13 +28,25 @@ Spright uses calendar versioning (`YY.0M.0D`) since v22.12.10. The two versions 
 - The version is now derived from git tags with `setuptools-scm` instead of being hardcoded
   in `pyproject.toml`.
 - The documentation reads its version from the installed package.
+- The documentation uses the `sphinx-book-theme` theme with `sphinx-design` and
+  `sphinx-copybutton`, and documents the source tree it is built from.
 - Read the Docs installs the package before building the documentation.
 - Notebooks and IDE files are excluded from the source distribution.
 - `read_tepcat` and `read_exoplanet_eu` now return numeric columns instead of `object` columns.
 - `read_tepcat` and `read_exoplanet_eu` also return the host star coordinates, and `read_tepcat`
   the orbital period.
+- The `spright` script requires `--period` and `--mstar` when predicting the RV semi-amplitude
+  instead of silently using 10 days and 1 M_Sun, and stops with an error message when the
+  radius or the mass it needs is missing.
+- `spright --plot-map` plots the radius-mass map when predicting the radius.
 
 ### Fixed
+- `spright --plot-map` failed with all the relations.
+- `spright --predict radius --plot-distribution` failed.
+- `RMEstimator.save` failed for an estimator initialised with densities. The catalogue masses
+  are saved as NaN.
+- `RMRelation.sample` failed when predicting the RV semi-amplitude without an eccentricity.
+- `RelationMap.plot_map` failed for the `stpm` relation, which stores a two-dimensional map.
 - The mode location of unimodal `Distribution` fits was set to the distribution scale.
 - `Distribution` summary labelled the 68% interval as 64%.
 - `RMRelation.predict_density` identified the distribution modes using the mean density in place

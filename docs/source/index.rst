@@ -1,79 +1,134 @@
-.. Spright documentation master file, created by
-   sphinx-quickstart on Sun Oct 29 14:54:23 2023.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
+.. title:: Spright docs
 
 Spright
 =======
 
-**Spright** (/spraɪt/) is a fast Bayesian radius-density-mass relation for small planets. The package offers an easy-to-use
-command line script for quick prediction of an exoplanet mass or radius given the other and a set of Python classes that
-can be incorporated into your study.
+Spright (/spraɪt/) is a fast Bayesian radius-density-mass relation for small planets. It predicts
+the mass, bulk density, or radial velocity semi-amplitude of a planet from its radius, or the
+radius from its mass, and returns the prediction as a full probability distribution rather than
+as a point estimate with an error bar. The package offers an easy-to-use command line script for
+a quick prediction, and a set of Python classes that can be incorporated into your own study.
 
-.. _installation:
+Small planets do not follow a single mass-radius curve: between roughly 1.5 and 2.5 Earth radii a
+planet can be rocky, water-rich, or have a puffy hydrogen-helium envelope. Spright describes them
+as a mixture of these three populations, infers the mixture from a catalogue of planets with
+measured radii and masses, and stores the result as numerical probability maps. A prediction
+takes a fraction of a second, includes the uncertainty of the measurement it starts from, and is
+bimodal where the planets are.
 
-Installation
-============
+Documentation
+-------------
 
-Spright can be installed easily using pip:
+.. grid:: 2
+    :gutter: 3
 
-.. code-block:: console
+    .. grid-item-card:: Getting started
+        :link: installation
+        :link-type: doc
 
-    $ pip install spright
+        Install Spright and predict your first planet mass.
 
-Quickstart
-==========
+    .. grid-item-card:: User guide
+        :link: guide/index
+        :link-type: doc
 
-The radius-density-mass relations calculated by ``spright`` can be accessed either using a command line interface or classes
-provided by the package.
+        Predictions, the predicted distributions, the shipped relations, and the command line
+        script.
 
-Spright supports the prediction of four quantities:
+    .. grid-item-card:: Estimating a new relation
+        :link: guide/estimation
+        :link-type: doc
 
-- **mass** [M_Earth] given planet's radius and its uncertainty
-- **bulk density** [g/cm^3] given planet's radius and its uncertainty
-- **radius**  [R_Earth] given planet's mass (+ uncertainty)
-- **RV semi-amplitude (K)** [m/s] given planetary mass, orbital period, eccentricity, and host star mass, all with
-  optional uncertainties.
+        Infer a relation from your own planet sample, or from a combination of catalogues.
 
-Command line
----------------------
+    .. grid-item-card:: How Spright works
+        :link: theory
+        :link-type: doc
 
-The command line interface can be used to predict one of the quantities supported by ``spright`` from others, and
-also to create publication-quality plots directly without the need to write a single line of code:
+        The mixture model, its estimation, and the way a prediction is drawn from the relation
+        maps.
 
-.. code-block:: console
+    .. grid-item-card:: Relation file format
+        :link: guide/fileformat
+        :link-type: doc
 
-    $ spright --predict mass --radius 1.8 0.1 --plot-distribution
+        What a relation file contains, and how to read it without Spright.
 
-The predicted quantity is chosen using the ``--predict`` argument, and can be one of ``mass``, ``radius``, ``density``,
-or ``k``. 
+    .. grid-item-card:: API reference
+        :link: api/index
+        :link-type: doc
 
-Python code
------------
-
-Spright also offers a set of Python classes for the people who prefer to code and the classes offer direct access to the
-predicted numerical distributions.
-
-
-.. code-block:: python
-
-    from spright import RMRelation
-
-    rmr = RMRelation()
-    mds = rmr.predict_mass(radius=(1.8, 0.1))
-    mds.plot()
+        The relation, estimator, and distribution classes, the relation maps, and the
+        catalogue readers.
 
 .. toctree::
-   :maxdepth: 2
-   :caption: Contents:
+    :maxdepth: 2
+    :hidden:
+    :caption: Getting started
 
-   theory
-   api/api
+    installation
+    quickstart
 
+.. toctree::
+    :maxdepth: 2
+    :hidden:
+    :caption: User guide
+
+    guide/index
+
+.. toctree::
+    :maxdepth: 2
+    :hidden:
+    :caption: Background
+
+    theory
+
+.. toctree::
+    :maxdepth: 2
+    :hidden:
+    :caption: Reference
+
+    api/index
+
+Citing Spright
+--------------
+
+If Spright contributes to a publication, please cite
+`Parviainen, Luque & Pallé (MNRAS 527, 5693, 2024) <https://doi.org/10.1093/mnras/stad3504>`_.
+
+.. code-block:: bibtex
+
+    @article{Parviainen2024,
+        author  = {Parviainen, Hannu and Luque, Rafael and Pall{\'e}, Enric},
+        title   = {{SPRIGHT}: a probabilistic mass-density-radius relation for small planets},
+        journal = {MNRAS},
+        year    = {2024},
+        month   = jan,
+        volume  = {527},
+        number  = {3},
+        pages   = {5693--5716},
+        doi     = {10.1093/mnras/stad3504},
+        eprint  = {2311.07255},
+        archivePrefix = {arXiv}
+    }
+
+The relations are estimated from the planet catalogues and theoretical composition models listed
+on :doc:`guide/relations`. Please cite the ones behind the relation you use.
+
+Support
+-------
+
+If you run into difficulties with Spright, please open an issue on the
+`GitHub repository <https://github.com/hpparvi/spright/issues>`_. Suggestions and feature
+requests are welcome through the same route.
+
+License
+-------
+
+Spright is licensed under the `GPLv3 <https://www.gnu.org/licenses/gpl-3.0.en.html>`_ license.
 
 Indices and tables
 ==================
 
 * :ref:`genindex`
-* :ref:`modindex`
 * :ref:`search`

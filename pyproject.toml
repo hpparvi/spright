@@ -17,7 +17,7 @@ dependencies = ["numpy", "numba", "scipy", "uncertainties", "pandas", "plotext",
   "astropy", "pytransit", "arviz", "corner", "tqdm", "celerite", "emcee", "mpltern"]
 
 [project.optional-dependencies]
-docs = ["sphinx", "furo"]
+docs = ["sphinx", "sphinx-book-theme", "sphinx-design", "sphinx-copybutton"]
 
 [project.urls]
 homepage = 'https://github.com/hpparvi/spright'
